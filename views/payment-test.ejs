@@ -1,0 +1,232 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stripe Payment Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .product-list {
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .product-item {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .product-item:last-child {
+            border-bottom: none;
+        }
+        .product-info h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        .product-info p {
+            color: #666;
+            font-size: 14px;
+        }
+        .product-price {
+            font-weight: bold;
+            color: #333;
+        }
+        .total {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .total strong {
+            font-size: 18px;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #635BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #4f46e5;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 4px;
+            display: none;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .message.show {
+            display: block;
+        }
+        .test-note {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .test-note strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+        .test-note code {
+            background: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 Checkout</h1>
+        <p class="subtitle">Test Stripe Payment Integration</p>
+
+        <div class="product-list">
+            <div class="product-item">
+                <div class="product-info">
+                    <h3>Node.js and Express Book</h3>
+                    <p>Qty: 1</p>
+                </div>
+                <div class="product-price">$50.00</div>
+            </div>
+            <div class="product-item">
+                <div class="product-info">
+                    <h3>JavaScript T-Shirt</h3>
+                    <p>Qty: 2</p>
+                </div>
+                <div class="product-price">$40.00</div>
+            </div>
+        </div>
+
+        <div class="total">
+            <span>Total</span>
+            <strong>$90.00 USD</strong>
+        </div>
+
+        <button id="checkout-button">
+            Proceed to Payment
+        </button>
+
+        <div id="message" class="message"></div>
+
+        <div class="test-note">
+            <strong>🧪 Test Mode</strong>
+            Use test card: <code>4242 4242 4242 4242</code><br>
+            Expiry: Any future date | CVC: Any 3 digits | ZIP: Any 5 digits
+        </div>
+    </div>
+
+    <script>
+        const checkoutButton = document.getElementById('checkout-button');
+        const messageDiv = document.getElementById('message');
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type} show`;
+        }
+
+        checkoutButton.addEventListener('click', async () => {
+            checkoutButton.disabled = true;
+            checkoutButton.textContent = 'Processing...';
+
+            try {
+                // Create checkout session
+                const response = await fetch('/api/payment/checkout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        items: [
+                            {
+                                name: 'Node.js and Express Book',
+                                price: 50,
+                                quantity: 1
+                            },
+                            {
+                                name: 'JavaScript T-Shirt',
+                                price: 20,
+                                quantity: 2
+                            }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message);
+                }
+
+                // Redirect to Stripe Checkout
+                window.location.href = data.url;
+
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage(`Error: ${error.message}`, 'error');
+                checkoutButton.disabled = false;
+                checkoutButton.textContent = 'Proceed to Payment';
+            }
+        });
+
+        // Check for success/cancel in URL
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('success')) {
+            showMessage('✅ Payment successful! Check console for details.', 'success');
+        } else if (urlParams.get('canceled')) {
+            showMessage('❌ Payment was cancelled.', 'error');
+        }
+    </script>
+</body>
+</html> -->
